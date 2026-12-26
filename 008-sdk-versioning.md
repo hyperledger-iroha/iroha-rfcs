@@ -10,7 +10,7 @@ The SDKs will continue to follow [semantic versioning](https://semver.org/) with
 
 ## Relationship with Iroha Core
 
-1. Initial Compatibility: Initially, set the SDK versions to align with Iroha Core `20.0.0`, reflecting the current release. For example, the SDKs might start at `2.0.0`.
+1. For the initial release, align the SDK version with Iroha Core. In this example, both start at `2.0.0`.
 
 2. Incremental SDK Updates: As we continue to deliver enhancements, features, and bug fixes for Iroha Core `2.0.0`, increment the SDK versions independently of Iroha Core's version. Use `MINOR` and `PATCH` version increments to indicate the level of changes in the SDKs themselves.
 
