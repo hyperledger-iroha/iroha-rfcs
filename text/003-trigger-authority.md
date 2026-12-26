@@ -86,9 +86,21 @@ This is close to how Ethereum smart contracts work, AFAIK.
 
 ### Option 2 - Mixed model
 
-- Provide an ability to set whether a trigger should use a **pre-defined authority** or the **caller's** authority.
+- Choose `Specified(AccountId)` or `Caller` once at registration. The caller cannot change this choice at execution.
 - This would apply to Data, By-Call, and Trigger-Completed triggers. Time and Pipeline triggers are "called" by the
   host, so they must always have a pre-defined authority.
+
+`Caller` uses the authenticated authority of the originating transaction. Preserve that identity through nested
+events even when an intermediate trigger runs as `Specified`. A host-scheduled execution has no transaction caller.
+In that case, a trigger registered with `Caller` does not match. It consumes no repetition and emits no completion
+event.
+
+#### Authority tests
+
+1. Schedule a Time trigger as Alice. Register a Trigger-Completed listener with `Caller` and one repetition.
+   After the Time trigger succeeds, verify that the listener never runs, retains its repetition and emits no event.
+2. Have Bob invoke a By-Call trigger registered with `Specified(Alice)`. Register the same listener for its
+   completion. Verify that the listener runs once as Bob and consumes its repetition.
 
 Definition example:
 
