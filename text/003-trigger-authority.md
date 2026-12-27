@@ -18,14 +18,15 @@ Every trigger is composed of:
 
 Currently, the **authority** of the trigger behaves differently depending on the kind of trigger (i.e. on its filter):
 
-| Trigger Kind                                                               | Trigger execution authority                                  |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Pipeline                                                                   | Use trigger's                                                |
-| Time                                                                       | Use trigger's                                                |
-| Trigger completed                                                          | Use trigger's                                                |
-| Data                                                                       | Use caller's (the one who caused the data event)             |
-| By-call                                                                    | Use caller's (who executed the `ExecuteTrigger` instruction) |
-| Also, if any of the data triggers fail, the entire transaction also fails. |                                                              |
+| Trigger kind | Execution authority |
+| --- | --- |
+| Pipeline | Trigger's registered account |
+| Time | Trigger's registered account |
+| Trigger completed | Trigger's registered account |
+| Data | Caller who caused the data event |
+| By-call | Caller who issued the `ExecuteTrigger` instruction |
+
+If a data trigger fails, the entire transaction fails.
 
 ## Motivation to change
 
@@ -68,11 +69,9 @@ therefore the trigger will fail to make the intended transfer.
 
 ## Proposal
 
-Current model--always run with caller's authority--is:
-
-- Maximally safe - a trigger never does more than the caller can
-- But useless for efficient privileged automations
-- Reduces by-call and data triggers to extensions of the caller's transactions without autonomy
+Data and by-call triggers currently run with the caller's authority. This limits their actions to the caller's
+permissions. It also prevents a trigger from performing a privileged action on behalf of its owner after it
+validates an unprivileged caller's input.
 
 I see two options.
 
@@ -97,10 +96,12 @@ event.
 
 #### Authority tests
 
-1. Schedule a Time trigger as Alice. Register a Trigger-Completed listener with `Caller` and one repetition.
-   After the Time trigger succeeds, verify that the listener never runs, retains its repetition and emits no event.
-2. Have Bob invoke a By-Call trigger registered with `Specified(Alice)`. Register the same listener for its
-   completion. Verify that the listener runs once as Bob and consumes its repetition.
+1. Register a Time trigger as Alice. Before its scheduled execution, register a Trigger-Completed listener for
+   that trigger with `Caller` and one repetition. After the Time trigger succeeds, verify that the listener
+   never runs, retains its repetition and emits no event.
+2. Register a By-Call trigger with `Specified(Alice)` and a Trigger-Completed listener for it with `Caller` and
+   one repetition. Have Bob invoke the By-Call trigger. Verify that the listener runs once as Bob and consumes
+   its repetition.
 
 Definition example:
 
@@ -131,7 +132,7 @@ transaction.
 
 - Risk of privilege escalation if trigger logic is careless
 - Need to treat triggers with pre-defined authority as “contracts” that must validate caller input
-- Possible DoS if malicious actors span triggers with invalid inputs
+- Possible DoS if malicious actors spam triggers with invalid inputs
 
 However, some of these could be mitigated by permission system. E.g. currently default executor has
 `CanExecuteTrigger { TriggerId }` permissions which could be used to have "global whitelisting".
